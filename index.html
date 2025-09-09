@@ -295,166 +295,158 @@
   </div>
 
   <script>
-    // ——— particles ———
-    (function createParticles(){
-      const container = document.getElementById('particles');
-      for (let i=0;i<30;i++){
-        const p = document.createElement('div');
-        p.className='particle';
-        p.style.left = Math.random()*100 + '%';
-        p.style.animationDelay = Math.random()*20 + 's';
-        p.style.animationDuration = (15 + Math.random()*10) + 's';
-        container.appendChild(p);
-      }
-    })();
-
-    // ——— helpers ———
-    const £ = (n) => new Intl.NumberFormat('en-GB', { style:'currency', currency:'GBP', maximumFractionDigits:0 }).format(n||0);
-    const fmt = (n, dp=1) => Number(n||0).toLocaleString('en-GB', { minimumFractionDigits:dp, maximumFractionDigits:dp });
-
-    const els = {
-      consumption: document.getElementById('consumption'),
-      unit: document.getElementById('unit'),
-      rateMin: document.getElementById('rateMin'),
-      rateMax: document.getElementById('rateMax'),
-      eligibility: document.getElementById('eligibility'),
-      eligibilityLabel: document.getElementById('eligibilityLabel'),
-
-      annualMin: document.getElementById('annualMin'),
-      annualMax: document.getElementById('annualMax'),
-      monthlyMid: document.getElementById('monthlyMid'),
-      threeYearMid: document.getElementById('threeYearMid'),
-      band: document.getElementById('band'),
-      progress: document.getElementById('progress'),
-
-      tblAnnualMin: document.getElementById('tblAnnualMin'),
-      tblAnnualMax: document.getElementById('tblAnnualMax'),
-      tblMonthlyMin: document.getElementById('tblMonthlyMin'),
-      tblMonthlyMax: document.getElementById('tblMonthlyMax'),
-      tbl3yMin: document.getElementById('tbl3yMin'),
-      tbl3yMax: document.getElementById('tbl3yMax'),
-      eligibleMWh: document.getElementById('eligibleMWh')
-    };
-
-    function getInputs(){
-      const consumption = parseFloat(els.consumption.value || '0');
-      const unit = els.unit.value;
-      const lo = Math.max(0, parseFloat(els.rateMin.value || '0'));
-      const hi = Math.max(0, parseFloat(els.rateMax.value || '0'));
-      const elig = Math.min(100, Math.max(0, parseFloat(els.eligibility.value || '100')));
-
-      // ensure lo<=hi
-      const minRate = Math.min(lo, hi);
-      const maxRate = Math.max(lo, hi);
-
-      // normalise to MWh/year
-      const mwh = unit === 'kWh' ? (consumption / 1000) : consumption;
-      const eligibleMWh = mwh * (elig / 100);
-
-      return { eligibleMWh, minRate, maxRate, elig, unit, consumption };
+  // ——— particles ———
+  (function createParticles(){
+    const container = document.getElementById('particles');
+    if (!container) return;
+    for (let i=0;i<30;i++){
+      const p = document.createElement('div');
+      p.className='particle';
+      p.style.left = Math.random()*100 + '%';
+      p.style.animationDelay = Math.random()*20 + 's';
+      p.style.animationDuration = (15 + Math.random()*10) + 's';
+      container.appendChild(p);
     }
+  })();
 
-    function calc(push=true){
-      const { eligibleMWh, minRate, maxRate, elig } = getInputs();
+  // ——— helpers ———
+  const GBP = (n) => new Intl.NumberFormat('en-GB', {
+    style:'currency', currency:'GBP', maximumFractionDigits:0
+  }).format(n || 0);
 
-      // savings
-      const annualMin = eligibleMWh * minRate;
-      const annualMax = eligibleMWh * maxRate;
-      const monthlyMin = annualMin/12, monthlyMax = annualMax/12;
+  const fmt = (n, dp=1) =>
+    Number(n || 0).toLocaleString('en-GB', { minimumFractionDigits:dp, maximumFractionDigits:dp });
 
-      const annualMid = (annualMin + annualMax) / 2;
-      const monthlyMid = annualMid / 12;
-      const threeYearMid = annualMid * 3;
+  const els = {
+    consumption: document.getElementById('consumption'),
+    unit: document.getElementById('unit'),
+    rateMin: document.getElementById('rateMin'),
+    rateMax: document.getElementById('rateMax'),
+    eligibility: document.getElementById('eligibility'),
+    eligibilityLabel: document.getElementById('eligibilityLabel'),
 
-      // numbers
-      els.annualMin.textContent = £(annualMin);
-      els.annualMax.textContent = £(annualMax);
-      els.monthlyMid.textContent = £(monthlyMid);
-      els.threeYearMid.textContent = £(threeYearMid);
-      els.band.textContent = `£${fmt(minRate,0)}–£${fmt(maxRate,0)}`;
+    annualMin: document.getElementById('annualMin'),
+    annualMax: document.getElementById('annualMax'),
+    monthlyMid: document.getElementById('monthlyMid'),
+    threeYearMid: document.getElementById('threeYearMid'),
+    band: document.getElementById('band'),
+    progress: document.getElementById('progress'),
 
-      // table
-      els.tblAnnualMin.textContent = £(annualMin);
-      els.tblAnnualMax.textContent = £(annualMax);
-      els.tblMonthlyMin.textContent = £(monthlyMin);
-      els.tblMonthlyMax.textContent = £(monthlyMax);
-      els.tbl3yMin.textContent = £(annualMin*3);
-      els.tbl3yMax.textContent = £(annualMax*3);
-      els.eligibleMWh.textContent = `${fmt(eligibleMWh,1)} MWh / year (${fmt(elig,0)}% eligible)`;
+    tblAnnualMin: document.getElementById('tblAnnualMin'),
+    tblAnnualMax: document.getElementById('tblAnnualMax'),
+    tblMonthlyMin: document.getElementById('tblMonthlyMin'),
+    tblMonthlyMax: document.getElementById('tblMonthlyMax'),
+    tbl3yMin: document.getElementById('tbl3yMin'),
+    tbl3yMax: document.getElementById('tbl3yMax'),
+    eligibleMWh: document.getElementById('eligibleMWh')
+  };
 
-      // progress vs £50/MWh canonical ceiling
-      const pct = Math.max(0, Math.min(100, (maxRate/50)*100));
-      els.progress.style.width = pct + '%';
-      els.progress.textContent = `Potential vs £50/MWh: ${fmt(pct,0)}%`;
+  function getInputs(){
+    const consumption = parseFloat(els.consumption?.value || '0') || 0;
+    const unit = els.unit?.value || 'MWh';
+    const lo = Math.max(0, parseFloat(els.rateMin?.value || '0') || 0);
+    const hi = Math.max(0, parseFloat(els.rateMax?.value || '0') || 0);
+    const elig = Math.min(100, Math.max(0, parseFloat(els.eligibility?.value || '100') || 100));
 
-      // label
-      els.eligibilityLabel.textContent = `${fmt(elig,0)}%`;
+    const minRate = Math.min(lo, hi);
+    const maxRate = Math.max(lo, hi);
 
-      if (push) syncURL();
-    }
+    const mwh = unit === 'kWh' ? (consumption / 1000) : consumption;
+    const eligibleMWh = mwh * (elig / 100);
 
-    function syncURL(){
-      const p = new URLSearchParams();
-      p.set('c', els.consumption.value);
-      p.set('u', els.unit.value);
-      p.set('lo', els.rateMin.value);
-      p.set('hi', els.rateMax.value);
-      p.set('p', els.eligibility.value);
-      history.replaceState(null,'', `${location.pathname}#roi?${p.toString()}`);
-    }
+    return { eligibleMWh, minRate, maxRate, elig, unit, consumption };
+  }
 
-    function restoreFromURL(){
-      if (!location.hash.startsWith('#roi?')) { calc(false); return; }
-      const q = new URLSearchParams(location.hash.split('?')[1] || '');
-      const setIf = (el, key) => { if (q.get(key) !== null) el.value = q.get(key); };
-      setIf(els.consumption,'c'); setIf(els.unit,'u');
-      setIf(els.rateMin,'lo'); setIf(els.rateMax,'hi');
-      setIf(els.eligibility,'p');
-      calc(false);
-    }
+  function calc(push=true){
+    const { eligibleMWh, minRate, maxRate, elig } = getInputs();
 
-    function share(){
-      try {
-        navigator.clipboard.writeText(location.href);
-        alert('Link copied to clipboard ✅');
-      } catch {
-        alert('Copy failed — please copy the URL manually.');
-      }
-    }
+    const annualMin = eligibleMWh * minRate;
+    const annualMax = eligibleMWh * maxRate;
+    const annualMid = (annualMin + annualMax) / 2;
 
-    function downloadCSV(){
-      const { eligibleMWh, minRate, maxRate } = getInputs();
-      const aMin = eligibleMWh * minRate, aMax = eligibleMWh * maxRate;
-      const aMid = (aMin + aMax) / 2;
-      const rows = [
-        ['Metric','Conservative','Midpoint','Upside'],
-        ['Monthly',  Math.round(aMin/12), Math.round(aMid/12), Math.round(aMax/12)],
-        ['Annual',   Math.round(aMin),    Math.round(aMid),    Math.round(aMax)],
-        ['3-Year',   Math.round(aMin*3),  Math.round(aMid*3),  Math.round(aMax*3)],
-        ['Eligible MWh/year', Math.round(eligibleMWh), '', '']
-      ];
-      const csv = rows.map(r => r.join(',')).join('\n');
-      const blob = new Blob([csv], { type:'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = 'tem_exempt_supply_roi.csv';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(()=>URL.revokeObjectURL(url), 500);
-    }
+    // headline figures
+    els.annualMin.textContent = GBP(annualMin);
+    els.annualMax.textContent = GBP(annualMax);
+    els.monthlyMid.textContent = GBP(annualMid / 12);
+    els.threeYearMid.textContent = GBP(annualMid * 3);
+    els.band.textContent = `£${fmt(minRate,0)}–£${fmt(maxRate,0)}`;
 
-    // live updates
-    ['consumption','unit','rateMin','rateMax','eligibility'].forEach(id=>{
-      const el = document.getElementById(id);
-      el.addEventListener('input', ()=>calc());
-      el.addEventListener('change', ()=>calc());
-    });
+    // table
+    els.tblAnnualMin.textContent = GBP(annualMin);
+    els.tblAnnualMax.textContent = GBP(annualMax);
+    els.tblMonthlyMin.textContent = GBP(annualMin/12);
+    els.tblMonthlyMax.textContent = GBP(annualMax/12);
+    els.tbl3yMin.textContent = GBP(annualMin*3);
+    els.tbl3yMax.textContent = GBP(annualMax*3);
+    els.eligibleMWh.textContent = `${fmt(eligibleMWh,1)} MWh / year (${fmt(elig,0)}% eligible)`;
 
-    window.addEventListener('load', restoreFromURL);
+    // progress vs £50/MWh ceiling
+    const pct = Math.max(0, Math.min(100, (maxRate/50)*100));
+    els.progress.style.width = pct + '%';
+    els.progress.textContent = `Potential vs £50/MWh: ${fmt(pct,0)}%`;
 
-    // expose buttons
-    window.calc = calc;
-    window.share = share;
-    window.downloadCSV = downloadCSV;
-  </script>
+    els.eligibilityLabel.textContent = `${fmt(elig,0)}%`;
+
+    if (push) syncURL();
+  }
+
+  function syncURL(){
+    const p = new URLSearchParams();
+    p.set('c', els.consumption.value);
+    p.set('u', els.unit.value);
+    p.set('lo', els.rateMin.value);
+    p.set('hi', els.rateMax.value);
+    p.set('p', els.eligibility.value);
+    history.replaceState(null,'', `${location.pathname}#roi?${p.toString()}`);
+  }
+
+  function restoreFromURL(){
+    if (!location.hash.startsWith('#roi?')) { calc(false); return; }
+    const q = new URLSearchParams(location.hash.split('?')[1] || '');
+    const setIf = (el, key) => { if (q.get(key) !== null) el.value = q.get(key); };
+    setIf(els.consumption,'c'); setIf(els.unit,'u');
+    setIf(els.rateMin,'lo'); setIf(els.rateMax,'hi');
+    setIf(els.eligibility,'p');
+    calc(false);
+  }
+
+  function share(){
+    try { navigator.clipboard.writeText(location.href); alert('Link copied to clipboard ✅'); }
+    catch { alert('Copy failed — please copy the URL manually.'); }
+  }
+
+  function downloadCSV(){
+    const { eligibleMWh, minRate, maxRate } = getInputs();
+    const aMin = eligibleMWh * minRate, aMax = eligibleMWh * maxRate, aMid = (aMin + aMax)/2;
+    const rows = [
+      ['Metric','Conservative','Midpoint','Upside'],
+      ['Monthly',  Math.round(aMin/12), Math.round(aMid/12), Math.round(aMax/12)],
+      ['Annual',   Math.round(aMin),    Math.round(aMid),    Math.round(aMax)],
+      ['3-Year',   Math.round(aMin*3),  Math.round(aMid*3),  Math.round(aMax*3)],
+      ['Eligible MWh/year', Math.round(eligibleMWh), '', '']
+    ];
+    const csv = rows.map(r => r.join(',')).join('\n');
+    const blob = new Blob([csv], { type:'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'tem_exempt_supply_roi.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 500);
+  }
+
+  // live updates
+  ['consumption','unit','rateMin','rateMax','eligibility'].forEach(id=>{
+    const el = document.getElementById(id);
+    el?.addEventListener('input', ()=>calc());
+    el?.addEventListener('change', ()=>calc());
+  });
+
+  window.addEventListener('load', restoreFromURL);
+
+  // expose buttons
+  window.calc = calc;
+  window.share = share;
+  window.downloadCSV = downloadCSV;
+</script>
 </body>
 </html>
