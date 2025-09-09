@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- (Optional) Google tag (gtag.js) — keep if you want analytics -->
+  <!--
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date()); gtag('config', 'G-XXXXXXXXXX');
+  </script>
+  -->
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tem • Exempt Supply ROI Calculator</title>
+  <style>
+    /* —— Base / Theme ——————————————————————————————————————— */
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
+      background:#0a0a0a; color:#fff; min-height:100svh; position:relative;
+    }
+
+    /* Animated gradient background */
+    .bg-animation {
+      position:fixed; inset:0;
+      background: linear-gradient(135deg,#FF4500 0%,#FF6B35 25%,#FF8C42 50%,#FF4500 75%,#FF6B35 100%);
+      background-size:400% 400%;
+      animation: gradientShift 20s ease infinite;
+      opacity:.1; z-index:-2;
+    }
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* Floating energy particles */
+    .particles { position:fixed; inset:0; pointer-events:none; z-index:-1; }
+    .particle {
+      position:absolute; width:4px; height:4px; background:#FF6B35; border-radius:50%;
+      animation: float 20s infinite linear; opacity:0;
+    }
+    @keyframes float {
+      0%   { transform: translateY(100vh) translateX(0) scale(0); opacity:0; }
+      10%  { opacity:.8; }
+      90%  { opacity:.8; }
+      100% { transform: translateY(-100vh) translateX(100px) scale(1.5); opacity:0; }
+    }
+
+    /* —— Layout ——————————————————————————————————————————————— */
+    .container {
+      max-width:1200px; margin:0 auto; padding:48px 20px 72px;
+    }
+    header {
+      text-align:center; margin-bottom:28px;
+    }
+    h1 {
+      font-size: clamp(2.25rem, 4.5vw, 4rem);
+      font-weight:900; line-height:1.1; margin-bottom:12px;
+      background: linear-gradient(135deg, #ffffff 0%, #FF6B35 100%);
+      -webkit-background-clip:text; background-clip:text;
+      -webkit-text-fill-color:transparent; animation: glow 3s ease-in-out infinite;
+    }
+    @keyframes glow { 0%,100%{filter:brightness(1)} 50%{filter:brightness(1.2)} }
+    .subtitle {
+      font-size: clamp(1rem, 2.2vw, 1.25rem);
+      color: rgba(255,255,255,.8);
+    }
+
+    .grid {
+      display:grid; grid-template-columns: 1.1fr 1fr; gap:28px; margin-top:28px;
+    }
+    @media (max-width: 920px) { .grid { grid-template-columns:1fr; } }
+
+    /* —— Cards / UI bits ———————————————————————————————————— */
+    .stat-card {
+      background: linear-gradient(135deg, rgba(255,107,53,.10), rgba(255,140,66,.05));
+      border:1px solid rgba(255,107,53,.35); border-radius:20px;
+      padding:22px; transition:.25s ease; backdrop-filter:saturate(120%);
+    }
+    .stat-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(255,107,53,.18); }
+
+    h2 {
+      font-size: clamp(1.6rem, 3.2vw, 2.2rem);
+      font-weight:800; margin-bottom:8px; color:#FF6B35;
+    }
+    h3 {
+      font-size: clamp(1.15rem, 2.4vw, 1.4rem);
+      font-weight:800; color:#FF8C42; margin-bottom:8px;
+    }
+    p { color: rgba(255,255,255,.9); line-height:1.7; }
+
+    label { display:block; font-size:.95rem; color:rgba(255,255,255,.9); }
+    input, select {
+      width:100%; margin-top:8px; padding:12px 14px; color:#fff;
+      background:rgba(255,255,255,.05);
+      border:1px solid rgba(255,107,53,.35); border-radius:12px;
+      outline:none;
+    }
+    input[type="range"] { padding:0; background:transparent; }
+
+    .actions { display:flex; gap:12px; flex-wrap:wrap; margin-top:16px; }
+    .btn {
+      background: linear-gradient(135deg, #FF4500, #FF6B35);
+      border:none; color:#fff; padding:12px 18px; border-radius:999px;
+      font-weight:700; cursor:pointer; transition:.25s ease; position:relative; overflow:hidden;
+    }
+    .btn:before {
+      content:''; position:absolute; inset:0; left:-100%;
+      background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);
+      transition:left .5s;
+    }
+    .btn:hover { transform:translateY(-2px); box-shadow:0 10px 24px rgba(255,107,53,.35); }
+    .btn:hover:before { left:100%; }
+
+    .summary {
+      display:grid; grid-template-columns: repeat(3,1fr); gap:16px; margin-top:12px;
+    }
+    @media (max-width: 640px) { .summary { grid-template-columns:1fr; } }
+
+    .stat-number { font-size:2.2rem; font-weight:900; color:#FF6B35; }
+    .stat-label { font-size:.95rem; color:rgba(255,255,255,.85); }
+
+    .progress-bar {
+      width:100%; height:40px; background:rgba(255,255,255,.1);
+      border-radius:20px; overflow:hidden; margin: 16px 0 6px;
+    }
+    .progress-fill {
+      height:100%; background: linear-gradient(90deg,#FF4500,#FF6B35);
+      border-radius:20px; display:flex; align-items:center; justify-content:flex-end;
+      padding-right:14px; color:#fff; font-weight:800; animation: fillProgress 1.6s ease-out;
+    }
+    @keyframes fillProgress { from { width:0; } }
+
+    table { width:100%; border-collapse:separate; border-spacing:0; margin-top:16px;
+      background:rgba(255,255,255,.05); border-radius:15px; overflow:hidden; }
+    th { background: linear-gradient(135deg, #FF4500, #FF6B35); color:#fff; text-align:left; padding:16px; }
+    td { padding:16px; border-bottom:1px solid rgba(255,107,53,.2); color:rgba(255,255,255,.9); }
+    tr:hover { background: rgba(255,107,53,.08); }
+
+    .fine { font-size:.9rem; color:rgba(255,255,255,.75); margin-top:8px; }
+    .logo {
+      width:90px; height:90px; margin:0 auto 18px;
+      background: linear-gradient(135deg, #FF4500, #FF6B35);
+      border-radius:50%; display:flex; align-items:center; justify-content:center;
+      font-weight:900; font-size:32px; color:#fff; animation:pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
+
+    /* tiny helper */
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    @media (max-width: 640px) { .row { grid-template-columns:1fr; } }
+
+    .tag {
+      display:inline-block; padding:6px 12px; border-radius:999px;
+      border:1px solid rgba(255,107,53,.45); background:rgba(255,107,53,.2);
+      font-size:.85rem; font-weight:700; color:#fff;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-animation"></div>
+  <div class="particles" id="particles"></div>
+
+  <div class="container">
+    <header>
+      <div class="logo">tem</div>
+      <h1>Exempt Supply ROI Calculator</h1>
+      <p class="subtitle">
+        Directional savings model. Assumes up to <strong>£50 per MWh</strong> can be saved via exempt supply.
+      </p>
+    </header>
+
+    <main class="grid">
+      <!-- Inputs -->
+      <section class="stat-card">
+        <h2>Inputs</h2>
+        <p class="fine" style="margin-top:6px;">Set your annual consumption and a savings band (£/MWh). Eligibility scales the result if only part of your load qualifies.</p>
+
+        <div class="row" style="margin-top:14px;">
+          <div>
+            <label for="consumption">Energy consumption</label>
+            <input id="consumption" type="number" inputmode="decimal" min="0" step="0.1" value="500" />
+          </div>
+          <div>
+            <label for="unit">Unit</label>
+            <select id="unit">
+              <option value="MWh" selected>MWh / year</option>
+              <option value="kWh">kWh / year</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:14px;">
+          <div>
+            <label for="rateMin">Conservative £/MWh</label>
+            <input id="rateMin" type="number" min="0" step="1" value="20" />
+          </div>
+          <div>
+            <label for="rateMax">Upside £/MWh</label>
+            <input id="rateMax" type="number" min="0" step="1" value="50" />
+          </div>
+        </div>
+
+        <div style="margin-top:14px;">
+          <label for="eligibility">Eligible proportion of consumption</label>
+          <input id="eligibility" type="range" min="0" max="100" value="100" step="1" />
+          <div class="row" style="margin-top:4px;">
+            <div class="fine">0%</div>
+            <div class="fine" style="text-align:right;"><span id="eligibilityLabel">100%</span></div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn" type="button" onclick="calc()">Calculate</button>
+          <button class="btn" type="button" onclick="share()">Copy link with inputs</button>
+          <button class="btn" type="button" onclick="downloadCSV()">Download CSV</button>
+        </div>
+
+        <div style="margin-top:14px;">
+          <span class="tag">Assumption ceiling: £50/MWh</span>
+        </div>
+      </section>
+
+      <!-- Results -->
+      <section class="stat-card" style="background:linear-gradient(135deg, rgba(255,70,0,.20), rgba(255,107,53,.10));">
+        <h2>Results</h2>
+        <div class="summary">
+          <div>
+            <div class="stat-number" id="annualMin">£0</div>
+            <div class="stat-label">Annual (Conservative)</div>
+          </div>
+          <div>
+            <div class="stat-number" id="annualMax">£0</div>
+            <div class="stat-label">Annual (Upside)</div>
+          </div>
+          <div>
+            <div class="stat-number" id="monthlyMid">£0</div>
+            <div class="stat-label">Monthly (Midpoint)</div>
+          </div>
+        </div>
+
+        <div class="progress-bar">
+          <div id="progress" class="progress-fill" style="width:0%;">Potential vs £50/MWh: 0%</div>
+        </div>
+        <div class="row">
+          <div>
+            <h3>Three-year midpoint</h3>
+            <div class="stat-number" style="font-size:1.8rem;" id="threeYearMid">£0</div>
+            <div class="stat-label">Midpoint × 3</div>
+          </div>
+          <div>
+            <h3>Applied £/MWh band</h3>
+            <div class="stat-number" style="font-size:1.8rem;" id="band">£0–£0</div>
+            <div class="stat-label">Conservative → Upside</div>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Conservative</th>
+              <th>Upside</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Annual savings</td>
+              <td id="tblAnnualMin">£0</td>
+              <td id="tblAnnualMax">£0</td>
+            </tr>
+            <tr>
+              <td>Monthly savings</td>
+              <td id="tblMonthlyMin">£0</td>
+              <td id="tblMonthlyMax">£0</td>
+            </tr>
+            <tr>
+              <td>3-year savings</td>
+              <td id="tbl3yMin">£0</td>
+              <td id="tbl3yMax">£0</td>
+            </tr>
+            <tr>
+              <td>Eligible consumption</td>
+              <td colspan="2" id="eligibleMWh">0 MWh / year</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p class="fine">This is a directional tool for demos; set rates and eligibility to match a specific business case.</p>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // ——— particles ———
+    (function createParticles(){
+      const container = document.getElementById('particles');
+      for (let i=0;i<30;i++){
+        const p = document.createElement('div');
+        p.className='particle';
+        p.style.left = Math.random()*100 + '%';
+        p.style.animationDelay = Math.random()*20 + 's';
+        p.style.animationDuration = (15 + Math.random()*10) + 's';
+        container.appendChild(p);
+      }
+    })();
+
+    // ——— helpers ———
+    const £ = (n) => new Intl.NumberFormat('en-GB', { style:'currency', currency:'GBP', maximumFractionDigits:0 }).format(n||0);
+    const fmt = (n, dp=1) => Number(n||0).toLocaleString('en-GB', { minimumFractionDigits:dp, maximumFractionDigits:dp });
+
+    const els = {
+      consumption: document.getElementById('consumption'),
+      unit: document.getElementById('unit'),
+      rateMin: document.getElementById('rateMin'),
+      rateMax: document.getElementById('rateMax'),
+      eligibility: document.getElementById('eligibility'),
+      eligibilityLabel: document.getElementById('eligibilityLabel'),
+
+      annualMin: document.getElementById('annualMin'),
+      annualMax: document.getElementById('annualMax'),
+      monthlyMid: document.getElementById('monthlyMid'),
+      threeYearMid: document.getElementById('threeYearMid'),
+      band: document.getElementById('band'),
+      progress: document.getElementById('progress'),
+
+      tblAnnualMin: document.getElementById('tblAnnualMin'),
+      tblAnnualMax: document.getElementById('tblAnnualMax'),
+      tblMonthlyMin: document.getElementById('tblMonthlyMin'),
+      tblMonthlyMax: document.getElementById('tblMonthlyMax'),
+      tbl3yMin: document.getElementById('tbl3yMin'),
+      tbl3yMax: document.getElementById('tbl3yMax'),
+      eligibleMWh: document.getElementById('eligibleMWh')
+    };
+
+    function getInputs(){
+      const consumption = parseFloat(els.consumption.value || '0');
+      const unit = els.unit.value;
+      const lo = Math.max(0, parseFloat(els.rateMin.value || '0'));
+      const hi = Math.max(0, parseFloat(els.rateMax.value || '0'));
+      const elig = Math.min(100, Math.max(0, parseFloat(els.eligibility.value || '100')));
+
+      // ensure lo<=hi
+      const minRate = Math.min(lo, hi);
+      const maxRate = Math.max(lo, hi);
+
+      // normalise to MWh/year
+      const mwh = unit === 'kWh' ? (consumption / 1000) : consumption;
+      const eligibleMWh = mwh * (elig / 100);
+
+      return { eligibleMWh, minRate, maxRate, elig, unit, consumption };
+    }
+
+    function calc(push=true){
+      const { eligibleMWh, minRate, maxRate, elig } = getInputs();
+
+      // savings
+      const annualMin = eligibleMWh * minRate;
+      const annualMax = eligibleMWh * maxRate;
+      const monthlyMin = annualMin/12, monthlyMax = annualMax/12;
+
+      const annualMid = (annualMin + annualMax) / 2;
+      const monthlyMid = annualMid / 12;
+      const threeYearMid = annualMid * 3;
+
+      // numbers
+      els.annualMin.textContent = £(annualMin);
+      els.annualMax.textContent = £(annualMax);
+      els.monthlyMid.textContent = £(monthlyMid);
+      els.threeYearMid.textContent = £(threeYearMid);
+      els.band.textContent = `£${fmt(minRate,0)}–£${fmt(maxRate,0)}`;
+
+      // table
+      els.tblAnnualMin.textContent = £(annualMin);
+      els.tblAnnualMax.textContent = £(annualMax);
+      els.tblMonthlyMin.textContent = £(monthlyMin);
+      els.tblMonthlyMax.textContent = £(monthlyMax);
+      els.tbl3yMin.textContent = £(annualMin*3);
+      els.tbl3yMax.textContent = £(annualMax*3);
+      els.eligibleMWh.textContent = `${fmt(eligibleMWh,1)} MWh / year (${fmt(elig,0)}% eligible)`;
+
+      // progress vs £50/MWh canonical ceiling
+      const pct = Math.max(0, Math.min(100, (maxRate/50)*100));
+      els.progress.style.width = pct + '%';
+      els.progress.textContent = `Potential vs £50/MWh: ${fmt(pct,0)}%`;
+
+      // label
+      els.eligibilityLabel.textContent = `${fmt(elig,0)}%`;
+
+      if (push) syncURL();
+    }
+
+    function syncURL(){
+      const p = new URLSearchParams();
+      p.set('c', els.consumption.value);
+      p.set('u', els.unit.value);
+      p.set('lo', els.rateMin.value);
+      p.set('hi', els.rateMax.value);
+      p.set('p', els.eligibility.value);
+      history.replaceState(null,'', `${location.pathname}#roi?${p.toString()}`);
+    }
+
+    function restoreFromURL(){
+      if (!location.hash.startsWith('#roi?')) { calc(false); return; }
+      const q = new URLSearchParams(location.hash.split('?')[1] || '');
+      const setIf = (el, key) => { if (q.get(key) !== null) el.value = q.get(key); };
+      setIf(els.consumption,'c'); setIf(els.unit,'u');
+      setIf(els.rateMin,'lo'); setIf(els.rateMax,'hi');
+      setIf(els.eligibility,'p');
+      calc(false);
+    }
+
+    function share(){
+      try {
+        navigator.clipboard.writeText(location.href);
+        alert('Link copied to clipboard ✅');
+      } catch {
+        alert('Copy failed — please copy the URL manually.');
+      }
+    }
+
+    function downloadCSV(){
+      const { eligibleMWh, minRate, maxRate } = getInputs();
+      const aMin = eligibleMWh * minRate, aMax = eligibleMWh * maxRate;
+      const aMid = (aMin + aMax) / 2;
+      const rows = [
+        ['Metric','Conservative','Midpoint','Upside'],
+        ['Monthly',  Math.round(aMin/12), Math.round(aMid/12), Math.round(aMax/12)],
+        ['Annual',   Math.round(aMin),    Math.round(aMid),    Math.round(aMax)],
+        ['3-Year',   Math.round(aMin*3),  Math.round(aMid*3),  Math.round(aMax*3)],
+        ['Eligible MWh/year', Math.round(eligibleMWh), '', '']
+      ];
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type:'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'tem_exempt_supply_roi.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url), 500);
+    }
+
+    // live updates
+    ['consumption','unit','rateMin','rateMax','eligibility'].forEach(id=>{
+      const el = document.getElementById(id);
+      el.addEventListener('input', ()=>calc());
+      el.addEventListener('change', ()=>calc());
+    });
+
+    window.addEventListener('load', restoreFromURL);
+
+    // expose buttons
+    window.calc = calc;
+    window.share = share;
+    window.downloadCSV = downloadCSV;
+  </script>
+</body>
+</html>
